@@ -1332,3 +1332,103 @@
   }
 })();
 </script> 
+  <script>
+(function () {
+  function initSimpleAudioPlayer() {
+    const fileInput = document.getElementById('audioFileInput');
+    const playBtn = document.getElementById('btnPlayPause');
+    const playLabel = document.getElementById('playPauseLabel');
+    const stopBtn = document.getElementById('btnStopAudio');
+    const seekSlider = document.getElementById('seekSlider');
+    const timeDisp = document.getElementById('timeDisplay');
+    if (!fileInput || !playBtn) return;
+
+    let audioEl = document.getElementById('studioFallbackAudio');
+    if (!audioEl) {
+      audioEl = document.createElement('audio');
+      audioEl.id = 'studioFallbackAudio';
+      audioEl.preload = 'auto';
+      document.body.appendChild(audioEl);
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '00:00';
+      const total = Math.floor(sec);
+      const m = String(Math.floor(total / 60)).padStart(2, '0');
+      const s = String(total % 60).padStart(2, '0');
+      return m + ':' + s;
+    }
+
+    function syncUi() {
+      const cur = audioEl.currentTime || 0;
+      const dur = audioEl.duration || 0;
+      if (timeDisp && dur > 0) {
+        timeDisp.textContent = fmtTime(cur) + ' / ' + fmtTime(dur);
+      }
+      if (seekSlider && dur > 0) {
+        seekSlider.value = String(Math.round((cur / dur) * 1000));
+      }
+      if (playLabel) {
+        playLabel.textContent = audioEl.paused ? 'เล่น' : 'หยุดชั่วคราว';
+      }
+    }
+
+    fileInput.addEventListener('change', (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      if (audioEl.src && audioEl.src.startsWith('blob:')) {
+        URL.revokeObjectURL(audioEl.src);
+      }
+      audioEl.src = URL.createObjectURL(f);
+      audioEl.load();
+      if (playLabel) playLabel.textContent = 'เล่น';
+    });
+
+    audioEl.addEventListener('loadedmetadata', syncUi);
+    audioEl.addEventListener('timeupdate', syncUi);
+    audioEl.addEventListener('play', syncUi);
+    audioEl.addEventListener('pause', syncUi);
+    audioEl.addEventListener('ended', () => {
+      audioEl.currentTime = 0;
+      syncUi();
+    });
+
+    playBtn.addEventListener('click', async (ev) => {
+      if (!audioEl.src) return;
+      ev.stopImmediatePropagation();
+      try {
+        if (audioEl.paused) {
+          await audioEl.play();
+        } else {
+          audioEl.pause();
+        }
+      } catch (e) {}
+      syncUi();
+    }, true);
+
+    if (stopBtn) {
+      stopBtn.addEventListener('click', (ev) => {
+        if (!audioEl.src) return;
+        ev.stopImmediatePropagation();
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        syncUi();
+      }, true);
+    }
+
+    if (seekSlider) {
+      seekSlider.addEventListener('input', () => {
+        if (!audioEl.duration) return;
+        audioEl.currentTime = (Number(seekSlider.value) / 1000) * audioEl.duration;
+        syncUi();
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSimpleAudioPlayer);
+  } else {
+    initSimpleAudioPlayer();
+  }
+})();
+</script>
