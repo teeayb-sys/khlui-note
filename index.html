@@ -1432,3 +1432,56 @@
   }
 })();
 </script>
+  <script>
+(function () {
+  function bindImageTabSwitch() {
+    const btnAudio = document.getElementById('tabBtnAudio');
+    const btnImage = document.getElementById('tabBtnImage');
+    const panelAudio = document.getElementById('panelAudioSource');
+    const panelImage = document.getElementById('panelImageSource');
+    if (!btnAudio || !btnImage || !panelAudio || !panelImage) return;
+
+    function activateTab(mode) {
+      const isImage = mode === 'image';
+      panelAudio.classList.toggle('hidden', isImage);
+      panelImage.classList.toggle('hidden', !isImage);
+      panelAudio.style.display = isImage ? 'none' : '';
+      panelImage.style.display = isImage ? '' : 'none';
+
+      if (isImage) {
+        btnImage.className =
+          'source-tab-btn bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-1.5 shadow-md transition';
+        btnAudio.className =
+          'source-tab-btn bg-transparent text-slate-300 hover:text-white font-bold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-1.5 transition';
+      } else {
+        btnAudio.className =
+          'source-tab-btn bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-1.5 shadow-md transition';
+        btnImage.className =
+          'source-tab-btn bg-transparent text-slate-300 hover:text-white font-bold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-1.5 transition';
+      }
+    }
+
+    if (!btnAudio.dataset.tabBound) {
+      btnAudio.dataset.tabBound = '1';
+      btnAudio.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        activateTab('audio');
+      });
+    }
+
+    if (!btnImage.dataset.tabBound) {
+      btnImage.dataset.tabBound = '1';
+      btnImage.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        activateTab('image');
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindImageTabSwitch);
+  } else {
+    bindImageTabSwitch();
+  }
+})();
+</script>
