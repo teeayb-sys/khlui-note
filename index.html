@@ -1239,3 +1239,96 @@
   });
 })();
 </script>  
+ <script>
+(function () {
+  function bindStudioFileHandlers() {
+    const fileInput = document.getElementById('audioFileInput');
+    const demoBtn = document.getElementById('btnLoadDemoMain');
+    const nameLabel = document.getElementById('loadedFileName');
+    const hint = document.getElementById('waveformOverlayHint');
+    const timeDisp = document.getElementById('timeDisplay');
+
+    const pickBtn = document.getElementById('btnPickAudioFile');
+    const pickLabel = fileInput && fileInput.closest('label');
+
+    function setStatus(fileName, statusText, isError) {
+      if (nameLabel) {
+        nameLabel.textContent = fileName;
+        nameLabel.style.color = isError ? '#fca5a5' : '#7dd3fc';
+      }
+      if (hint) {
+        hint.textContent = statusText;
+        hint.style.color = isError ? '#fca5a5' : '#cbd5e1';
+      }
+    }
+
+    async function handleSelectedFile(file) {
+      if (!file) return;
+      setStatus(file.name, 'กำลังโหลดไฟล์: ' + file.name, false);
+
+      try {
+        const buf = await file.arrayBuffer();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const decoded = await ctx.decodeAudioData(buf.slice(0));
+          if (timeDisp && decoded && typeof decoded.duration === 'number') {
+            const sec = Math.floor(decoded.duration);
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            timeDisp.textContent = '00:00 / ' + m + ':' + s;
+          }
+          await ctx.close();
+        }
+        setStatus(file.name, 'พร้อมใช้งาน: ' + file.name, false);
+      } catch (err) {
+        setStatus(
+          file.name,
+          'เลือกไฟล์ "' + file.name + '" ได้แล้ว แต่เบราว์เซอร์ถอดรหัสเสียงตรงๆ ไม่ได้ (ลองใช้ .mp3 หรือ .wav)',
+          true
+        );
+      }
+    }
+
+    if (fileInput && !fileInput.dataset.boundFix) {
+      fileInput.dataset.boundFix = '1';
+      if (pickBtn) {
+        pickBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          fileInput.value = '';
+          fileInput.click();
+        });
+      } else if (pickLabel) {
+        pickLabel.addEventListener('click', (ev) => {
+          if (ev.target === fileInput) return;
+          ev.preventDefault();
+          fileInput.value = '';
+          fileInput.click();
+        });
+      }
+
+      fileInput.addEventListener('change', (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        handleSelectedFile(f);
+      });
+    }
+
+    if (demoBtn && !demoBtn.dataset.boundFix) {
+      demoBtn.dataset.boundFix = '1';
+      demoBtn.addEventListener('click', () => {
+        setStatus(
+          'ทานตะวัน (ตัวอย่างทดสอบ).mp3',
+          'โหลดตัวอย่าง "ทานตะวัน" พร้อมใช้งานแล้ว',
+          false
+        );
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindStudioFileHandlers);
+  } else {
+    bindStudioFileHandlers();
+  }
+})();
+</script> 
