@@ -200,11 +200,10 @@
 
         <!-- File Input + Demo Button -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <label class="cursor-pointer bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition">
-            <span>📂 เลือกไฟล์เพลง (MP3 / WAV / MP4)</span>
-           <input id="audioFileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.webm" class="sr-only" />
-          </label>
-
+   <button id="btnPickAudioFile" type="button" class="cursor-pointer bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition">
+  <span>เลือกไฟล์เพลง (MP3 / WAV / MP4)</span>
+</button>
+<input id="audioFileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.webm" style="display:none" />
           <button id="btnLoadDemoMain" type="button"
             class="bg-[#041124] hover:bg-sky-950/60 text-sky-300 border border-sky-400/40 font-bold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 active:scale-[0.99] transition">
             <span>🌻 โหลดตัวอย่างเพลง (ทานตะวัน)</span>
@@ -1199,3 +1198,44 @@
   });
 })();
 </script>
+
+<script>
+(function () {
+  const pickBtn = document.getElementById('btnPickAudioFile');
+  const input = document.getElementById('audioFileInput');
+  const nameLabel = document.getElementById('loadedFileName');
+  const hint = document.getElementById('waveformOverlayHint');
+  if (!input) return;
+
+  if (pickBtn) {
+    pickBtn.addEventListener('click', () => {
+      input.value = '';
+      input.click();
+    });
+  }
+
+  input.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (nameLabel) nameLabel.textContent = file.name;
+    if (hint) hint.textContent = 'กำลังอ่านไฟล์: ' + file.name;
+
+    try {
+      const buf = await file.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        await ctx.decodeAudioData(buf.slice(0));
+        await ctx.close();
+      }
+      if (hint) hint.textContent = 'พร้อมใช้งาน: ' + file.name;
+    } catch (err) {
+      if (hint) {
+        hint.textContent =
+          'เปิดไฟล์ได้ (' + file.name + ') แต่ถอดรหัสเสียงโดยตรงไม่ได้ ลองแปลงเป็น .mp3 หรือ .wav';
+      }
+    }
+  });
+})();
+</script>  
