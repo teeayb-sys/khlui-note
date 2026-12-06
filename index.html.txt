@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>🪈 แกะโน้ตขลุ่ย Studio - แยกดนตรี & ถอดโน้ตจากเพลง/รูปภาพ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-navy: #050d1f;
+      --card-navy: #091d3a;
+      --card-inner: #041124;
+      --gold: #f5c451;
+      --sky: #38bdf8;
+      --emerald: #10b981;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-navy);
+      color: #f8fafc;
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      overflow-x: hidden;
+      width: 100%;
+      min-height: 100dvh;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #040c1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a5f;
+      border-radius: 999px;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      background: #0f294d;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f5c451;
+      cursor: pointer;
+      border: 2px solid #050d1f;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    .step-badge {
+      background: linear-gradient(135deg, #f5c451, #d97706);
+      color: #050d1f;
+      font-weight: 800;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .glass-card {
+      background: #091d3a;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+    .note-chip {
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+    .note-chip:active {
+      transform: scale(0.94);
+    }
+    /* Print Sheet Styling */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      body > *:not(#printSheetArea) {
+        display: none !important;
+      }
+      #printSheetArea {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-bar-grid, .print-detail-table, .print-footer-box {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="pb-16">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-40 bg-[#050d1f]/95 backdrop-blur-md border-b border-sky-400/20 px-3 py-2.5">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-2xl leading-none">🪈</span>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold text-[#f5c451] truncate leading-tight">
+            แกะโน้ตขลุ่ย Studio 🪈
+          </h1>
+          <p class="text-[11px] text-sky-300/90 truncate">
+            เครื่องมือแยกเสียง ถอดโน้ตจากเพลง &amp; รูปภาพโน้ต สำหรับพี่แจ้งสอนขลุ่ย
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <a href="https://teeasyb-sys.github.io/khlui/" target="_blank" rel="noopener noreferrer"
+          class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/45 rounded-xl px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition"
+          title="เปิดเว็บฝึกซ้อมหลัก พี่แจ้งสอนขลุ่ย Studio 3D">
+          <span>👹</span>
+          <span class="hidden sm:inline">ไปแอป</span>
+          <span>พี่แจ้ง 3D</span>
+        </a>
+        <button id="btnOpenGuide" type="button"
+          class="bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/40 rounded-xl px-2.5 py-1.5 text-xs font-bold active:scale-95 transition"
+          title="วิธีใช้งาน">
+          ❓ คู่มือ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Vertical Container -->
+  <main class="max-w-2xl mx-auto px-3 pt-3 space-y-4">
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="bg-[#041124] border border-sky-400/30 rounded-xl px-3 py-2 text-xs text-slate-200 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 flex-shrink-0"></span>
+        <span id="statusText" class="truncate">พร้อมใช้งาน: เลือกแกะจากไฟล์เพลง หรือแกะจากรูปภาพโน้ตด้านล่าง</span>
+      </div>
+      <span id="audioDurationBadge" class="text-[11px] font-mono text-sky-300 bg-sky-950/80 px-2 py-0.5 rounded-md flex-shrink-0">00:00</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ตัวสลับโหมดต้นทาง: 1) แกะจากไฟล์เสียง / 2) แกะจากรูปภาพโน้ต -->
+    <!-- ========================================================= -->
+    <div class="grid grid-cols-2 gap-2 bg-[#041124] p-1.5 rounded-2xl border border-sky-400/30 shadow-lg">
+      <button id="tabBtnAudio" type="button"
+        class="source-tab-btn bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-2.5 flex items-center justify-center gap-1.5 shadow transition">
+        <span>🎵 แกะจากไฟล์เสียง / เพลง</span>
+      </button>
+      <button id="tabBtnImage" type="button"
+        class="source-tab-btn bg-transparent text-slate-300 hover:text-white font-bold text-xs sm:text-sm rounded-xl py-3 px-2.5 flex items-center justify-center gap-1.5 transition">
+        <span>🖼️ แกะจากรูปภาพโน้ตเพลง</span>
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL A: โหมดแกะจากไฟล์เสียง / เพลง (Audio & Stem)        -->
+    <!-- ========================================================= -->
+    <div id="panelAudioSource" class="space-y-4">
+
+      <!-- ส่วนที่ 1A: อัปโหลดเพลง & แยกเสียงร้อง / ดนตรีประกอบ (BKT) -->
+      <section class="glass-card p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="step-badge">1</span>
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-[#f5c451]">อัปโหลดเพลง &amp; แยกเสียงร้อง / ดนตรี (BKT)</h2>
+              <p class="text-[11px] text-slate-300">แยกทำนอง/เสียงร้องไว้แกะโน้ต และเก็บดนตรีเป็น Backing Track</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- File Input + Demo Button -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="cursor-pointer bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition">
+            <span>📂 เลือกไฟล์เพลง (MP3 / WAV / MP4)</span>
+            <input id="audioFileInput" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.ogg,.mp4" class="hidden" />
+          </label>
+
+          <button id="btnLoadDemoMain" type="button"
+            class="bg-[#041124] hover:bg-sky-950/60 text-sky-300 border border-sky-400/40 font-bold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+            <span>🌻 โหลดตัวอย่างเพลง (ทานตะวัน)</span>
+          </button>
+        </div>
+
+        <!-- Loaded File Info -->
+        <div class="bg-[#041124] rounded-xl p-2.5 border border-slate-700/70 flex items-center justify-between gap-2 text-xs">
+          <span class="text-slate-400">ไฟล์ปัจจุบัน:</span>
+          <span id="loadedFileName" class="font-bold text-sky-300 truncate">ยังไม่ได้เลือกไฟล์ (กดโหลดตัวอย่างเพื่อทดสอบ)</span>
+        </div>
+
+        <!-- Waveform Canvas + Transport Controls -->
+        <div class="bg-[#041124] rounded-xl p-2.5 border border-sky-400/25 space-y-2.5">
+          <div class="relative w-full h-24 rounded-lg overflow-hidden bg-[#020813] border border-slate-800">
+            <canvas id="waveformCanvas" class="w-full h-full block cursor-pointer"></canvas>
+            <div id="waveformOverlayHint" class="absolute inset-0 flex items-center justify-center text-xs text-slate-400 pointer-events-none">
+              คลื่นเสียงต้นฉบับจะแสดงที่นี่
+            </div>
+          </div>
+
+          <!-- Playback & Seek Bar -->
+          <div class="flex items-center gap-2">
+            <button id="btnPlayPause" type="button"
+              class="bg-emerald-500 hover:bg-emerald-400 text-[#050d1f] font-extrabold rounded-xl px-3.5 py-2 text-xs sm:text-sm flex items-center gap-1.5 flex-shrink-0 shadow active:scale-95 transition">
+              <span id="playPauseIcon">▶️</span>
+              <span id="playPauseLabel">เล่น</span>
+            </button>
+
+            <button id="btnStopAudio" type="button"
+              class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold rounded-xl px-2.5 py-2 text-xs flex-shrink-0 active:scale-95 transition">
+              ⏹️
+            </button>
+
+            <input id="seekSlider" type="range" min="0" max="1000" value="0" class="flex-1 min-w-0" />
+
+            <span id="timeDisplay" class="text-[11px] font-mono text-sky-300 flex-shrink-0">00:00 / 00:00</span>
+          </div>
+        </div>
+
+        <!-- Stem Mode Selector (Original / Vocal Isolate / Backing Track) -->
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-sky-300">เลือกโหมดฟังเสียงที่แยก (Real-Time Stem Isolator):</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-stem="original"
+              class="stem-mode-btn bg-sky-500 text-[#050d1f] font-extrabold rounded-xl py-2.5 px-2 text-xs text-center border border-sky-300 transition">
+              🎵 ต้นฉบับ<br><span class="text-[10px] font-normal opacity-90">Full Mix</span>
+            </button>
+            <button type="button" data-stem="vocal"
+              class="stem-mode-btn bg-[#041124] text-slate-200 font-bold rounded-xl py-2.5 px-2 text-xs text-center border border-slate-700 transition">
+              🎤 เสียงร้อง/นำ<br><span class="text-[10px] font-normal text-sky-300">Vocal/Lead Focus</span>
+            </button>
+            <button type="button" data-stem="bkt"
+              class="stem-mode-btn bg-[#041124] text-slate-200 font-bold rounded-xl py-2.5 px-2 text-xs text-center border border-slate-700 transition">
+              🎹 ดนตรีล้วน<br><span class="text-[10px] font-normal text-amber-300">BKT Vocal Cut</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Individual Stem Volume Mixers -->
+        <div class="bg-[#041124] rounded-xl p-3 border border-slate-700/70 space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-bold text-sky-300 w-28 flex-shrink-0">🎤 เสียงร้อง / นำ</span>
+            <input id="vocalVolSlider" type="range" min="0" max="150" value="100" class="flex-1 min-w-0" />
+            <span id="vocalVolVal" class="text-xs font-mono text-slate-300 w-10 text-right">100%</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-bold text-[#f5c451] w-28 flex-shrink-0">🎹 ดนตรี (BKT)</span>
+            <input id="bktVolSlider" type="range" min="0" max="150" value="100" class="flex-1 min-w-0" />
+            <span id="bktVolVal" class="text-xs font-mono text-slate-300 w-10 text-right">100%</span>
+          </div>
+        </div>
+
+        <!-- Export Backing Track WAV -->
+        <button id="btnExportBktWav" type="button"
+          class="w-full bg-[#041124] hover:bg-amber-500/15 text-[#f5c451] border border-[#f5c451]/60 font-extrabold text-xs sm:text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span>⬇️ ดาวน์โหลด Backing Track (.WAV)</span>
+        </button>
+      </section>
+
+      <!-- ส่วนที่ 2A: วิเคราะห์และถอดร่างโน้ตทำนอง (Pitch & Rhythm) -->
+      <section class="glass-card p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex items-center gap-2">
+          <span class="step-badge">2</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#f5c451]">วิเคราะห์และถอดร่างโน้ตทำนอง</h2>
+            <p class="text-[11px] text-slate-300">จับความสูง-ต่ำ ความสั้น-ยาว ตัวหยุด และจุดลูกเอื้อนจากแทร็กเสียงร้อง</p>
+          </div>
+        </div>
+
+        <!-- Song Settings Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold text-sky-300 mb-1">ชื่อเพลง</label>
+            <input id="songTitleInput" type="text" value="ทานตะวัน (ร่างแกะโน้ต)"
+              class="w-full bg-[#041124] text-white border border-sky-400/35 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#f5c451]" />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-sky-300 mb-1">คีย์ขลุ่ยไทย</label>
+            <select id="fluteKeySelect"
+              class="w-full bg-[#041124] text-white border border-sky-400/35 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#f5c451]">
+              <option value="C" selected>ขลุ่ยเพียงออ คีย์ C (มาตรฐาน)</option>
+              <option value="Bb">ขลุ่ยเพียงออ คีย์ Bb</option>
+              <option value="A">ขลุ่ยหลิบ / คีย์ A</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-sky-300 mb-1">ความเร็ว (BPM)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="bpmInput" type="number" min="40" max="220" value="76"
+                class="w-full bg-[#041124] text-white border border-sky-400/35 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#f5c451]" />
+              <button id="btnAutoBpm" type="button"
+                class="bg-sky-500/20 text-sky-300 border border-sky-400/40 rounded-xl px-2.5 py-2.5 text-[11px] font-bold flex-shrink-0 active:scale-95">
+                จับจังหวะ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sensitivity / Noise Gate Slider -->
+        <div class="bg-[#041124] rounded-xl p-3 border border-slate-700/70 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-sky-300">🎚️ ความไวในการจับเสียง / ตัดเสียงรบกวน (Noise Gate)</span>
+            <span id="sensitivityVal" class="font-mono text-[#f5c451] font-bold">ปานกลาง (55%)</span>
+          </div>
+          <input id="sensitivitySlider" type="range" min="15" max="90" value="55" class="w-full" />
+          <p class="text-[11px] text-slate-400">ปรับสูงขึ้นหากมีเสียงดนตรีปนเข้ามามาก ปรับลดลงหากโน้ตเสียงเบาตกหล่น</p>
+        </div>
+
+        <!-- Run Auto Transcription Button -->
+        <button id="btnAnalyzeNotes" type="button"
+          class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-[#050d1f] font-extrabold text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+          <span>✨ ถอดร่างโน้ตลงตาราง</span>
+        </button>
+
+        <!-- Pitch & Rhythm Contour Visualizer -->
+        <div class="bg-[#041124] rounded-xl p-2.5 border border-sky-400/25 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold text-sky-300">📈 กราฟระดับเสียงสูง-ต่ำ และช่วงจังหวะที่ถอดได้</span>
+            <span id="detectedCountBadge" class="text-[#f5c451] font-bold">0 โน้ต</span>
+          </div>
+          <div class="w-full h-32 rounded-lg overflow-hidden bg-[#020813] border border-slate-800">
+            <canvas id="pitchContourCanvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANEL B: โหมดแกะจากรูปภาพโน้ตเพลง (Image Sheet OCR)      -->
+    <!-- ========================================================= -->
+    <div id="panelImageSource" class="hidden space-y-4">
+      <section class="glass-card p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex items-center gap-2">
+          <span class="step-badge">1</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#f5c451]">อัปโหลด / ถ่ายรูปหน้าโน้ตเพลง (OCR)</h2>
+            <p class="text-[11px] text-slate-300">อ่านโน้ตอักษรไทย (ด ร ม ฟ ซ ล ท) พร้อมจุดเสียงสูง (ํ) จุดเสียงต่ำ (ฺ) และตัวหยุด (-)</p>
+          </div>
+        </div>
+
+        <!-- Upload Image / Take Photo + Sample Sheet Button -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="cursor-pointer bg-gradient-to-r from-[#f5c451] to-amber-500 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition">
+            <span>📷 เลือกรูป / ถ่ายรูปโน้ตเพลง</span>
+            <input id="sheetImageInput" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <button id="btnLoadSampleSheet" type="button"
+            class="bg-[#041124] hover:bg-sky-950/60 text-sky-300 border border-sky-400/40 font-bold text-xs sm:text-sm rounded-xl py-3 px-3 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+            <span>📄 โหลดตัวอย่างรูปโน้ตเพลง</span>
+          </button>
+        </div>
+
+        <!-- Image Preview & Contrast/Zoom Controls -->
+        <div class="bg-[#041124] rounded-xl p-2.5 border border-sky-400/25 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-sky-300">🖼️ ตัวอย่างภาพหน้าโน้ต:</span>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
+                <input id="chkHighContrastSheet" type="checkbox" class="accent-[#f5c451] rounded" />
+                <span>เพิ่มความคมชัด (ขาว-ดำ)</span>
+              </label>
+              <button id="btnZoomSheet" type="button"
+                class="bg-slate-800 text-sky-300 border border-slate-600 rounded-lg px-2 py-1 text-[11px] font-bold">
+                🔍 ขยาย 100%
+              </button>
+            </div>
+          </div>
+
+          <div id="sheetImageViewport" class="relative w-full max-h-64 overflow-auto rounded-lg bg-[#020813] border border-slate-800 flex items-center justify-center p-2">
+            <img id="sheetPreviewImg" alt="ตัวอย่างรูปโน้ตเพลง" class="hidden max-w-full h-auto rounded transition-transform origin-top-left" />
+            <div id="sheetEmptyHint" class="py-10 text-center text-xs text-slate-400 space-y-1">
+              <div>ยังไม่มีรูปหน้าโน้ตเพลง</div>
+              <div class="text-[11px] text-slate-500">กดปุ่ม "เลือกรูป / ถ่ายรูปโน้ตเพลง" หรือ "โหลดตัวอย่างรูปโน้ตเพลง"</div>
+            </div>
+          </div>
+
+          <!-- Run OCR Button -->
+          <button id="btnRunSheetOcr" type="button"
+            class="w-full bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 shadow active:scale-[0.99] transition">
+            <span>🔎 อ่านตัวโน้ตจากรูปภาพ (OCR)</span>
+          </button>
+
+          <!-- OCR Progress Bar -->
+          <div id="ocrProgressWrap" class="hidden space-y-1">
+            <div class="flex justify-between text-[11px] text-sky-300">
+              <span id="ocrProgressLabel">กำลังอ่านอักษรโน้ตไทยจากภาพ...</span>
+              <span id="ocrProgressPct">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="ocrProgressBar" class="h-full bg-[#f5c451] transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Editable Raw OCR Text Box + Parse to Table -->
+        <div class="bg-[#041124] rounded-xl p-3 border border-slate-700/70 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-[#f5c451]">✍️ ข้อความโน้ตที่อ่านได้จากภาพ (ตรวจแก้ก่อนแปลงได้):</span>
+            <span class="text-[11px] text-slate-400">รองรับ ดํ ดฺ - ---</span>
+          </div>
+          <textarea id="ocrRawTextInput" rows="3"
+            placeholder="ข้อความโน้ตจากภาพจะปรากฏที่นี่ เช่น: | ม ซ ล ดํ | - ล ซ ม | ร ม ซ ม | ร ด ลฺ - |"
+            class="w-full bg-[#020813] text-emerald-300 font-mono text-xs sm:text-sm border border-slate-700 rounded-xl p-2.5 focus:outline-none focus:border-[#f5c451]"></textarea>
+
+          <button id="btnParseOcrToTable" type="button"
+            class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-[#050d1f] font-extrabold text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+            <span>✨ แปลงข้อความโน้ตลงตาราง</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- ส่วนที่ 3: ตารางจับคู่เนื้อร้องกับโน้ตขลุ่ย (Editable Table) -->
+    <!-- ========================================================= -->
+    <section class="glass-card p-3.5 sm:p-4 space-y-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="step-badge">3</span>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#f5c451]">📋 ตารางจับคู่เนื้อร้องกับโน้ตขลุ่ย (เกลาเพิ่ม-ลดได้)</h2>
+            <p class="text-[11px] text-slate-300">เกลาตัวโน้ต ความสั้น-ยาว และลูกเอื้อนให้ตรงกับคำร้องทีละพยางค์</p>
+          </div>
+        </div>
+        <button id="btnAddRowTop" type="button"
+          class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 rounded-xl px-2.5 py-1.5 text-xs font-bold flex-shrink-0 active:scale-95">
+          + เพิ่มแถว
+        </button>
+      </div>
+
+      <!-- Quick Lyric Splitter Box -->
+      <div class="bg-[#041124] rounded-xl p-3 border border-sky-400/25 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-sky-300">📝 วางเนื้อเพลงทั้งท่อนเพื่อแบ่งพยางค์จับคู่โน้ตอัตโนมัติ</span>
+          <button id="btnToggleLyricBox" type="button" class="text-[11px] text-[#f5c451] underline">ซ่อน/แสดง</button>
+        </div>
+        <div id="lyricSplitterBody" class="space-y-2">
+          <textarea id="rawLyricsInput" rows="2"
+            placeholder="พิมพ์หรือวางเนื้อเพลงโดยเว้นวรรคตามพยางค์ เช่น: ตะ วัน ลับ ฟ้า เมื่อ ตอน เย็น จะ เป็น เวลา..."
+            class="w-full bg-[#020813] text-white border border-slate-700 rounded-xl p-2.5 text-xs focus:outline-none focus:border-sky-400">ตะวัน ลับ ฟ้า เมื่อ ตอน เย็น จะ เป็น เวลา ที่ ใจ หาย</textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btnMapLyricsToNotes" type="button"
+              class="bg-sky-500 hover:bg-sky-400 text-[#050d1f] font-extrabold text-xs rounded-xl px-3 py-2 active:scale-95 transition">
+              🔗 แบ่งพยางค์จับคู่ลงตาราง
+            </button>
+            <button id="btnPlayAllSequence" type="button"
+              class="bg-[#f5c451] hover:bg-amber-300 text-[#050d1f] font-extrabold text-xs rounded-xl px-3 py-2 active:scale-95 transition">
+              🪈 ฟังเสียงโน้ตขลุ่ยทั้งตาราง
+            </button>
+            <button id="btnStopSequence" type="button"
+              class="bg-slate-800 text-slate-200 border border-slate-600 font-bold text-xs rounded-xl px-2.5 py-2 active:scale-95 transition">
+              ⏹️ หยุด
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Thai Flute Note Keypad (applies to active/focused row) -->
+      <div class="bg-[#041124] rounded-xl p-2.5 border border-amber-400/30 space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-[#f5c451] font-bold">🎹 แป้นพิมพ์โน้ตขลุ่ยด่วน (จิ้มเปลี่ยนโน้ต <span id="activeRowIndicator" class="text-sky-300">แถวที่ 1</span>)</span>
+        </div>
+        <div id="quickNoteKeypad" class="grid grid-cols-7 sm:grid-cols-13 gap-1.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Mobile-Friendly Editable Rows Container -->
+      <div id="noteTableContainer" class="space-y-2.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ส่วนที่ 4: ส่งออกชุดโน้ตไปใช้ใน "พี่แจ้งสอนขลุ่ย Studio 3D" -->
+    <!-- ========================================================= -->
+    <section class="glass-card p-3.5 sm:p-4 space-y-3.5">
+      <div class="flex items-center gap-2">
+        <span class="step-badge">4</span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-[#f5c451]">📤 ส่งออกชุดโน้ตไปแอป พี่แจ้งสอนขลุ่ย</h2>
+          <p class="text-[11px] text-slate-300">คัดลอกชุดโน้ตตัวหนังสือไปวางในหน้าใส่โน้ตของเว็บฝึกซ้อมหลักได้ทันที</p>
+        </div>
+      </div>
+
+      <!-- Export Display Toggles -->
+      <div class="flex flex-wrap items-center gap-3 text-xs bg-[#041124] p-2.5 rounded-xl border border-slate-700/70">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+          <input id="chkShowLyricsExport" type="checkbox" checked class="accent-[#f5c451] w-4 h-4 rounded" />
+          <span>แสดงคำร้องกำกับ</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+          <input id="chkShowOrnamentExport" type="checkbox" checked class="accent-[#f5c451] w-4 h-4 rounded" />
+          <span>แสดงสัญลักษณ์ลูกเอื้อน</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+          <input id="chkGroupBarsExport" type="checkbox" checked class="accent-[#f5c451] w-4 h-4 rounded" />
+          <span>แบ่งห้องละ 4 จังหวะ</span>
+        </label>
+      </div>
+
+      <!-- Live Formatted Export Output -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="text-sky-300 font-bold">📄 ตัวอย่างชุดโน้ตพร้อมใช้งาน:</span>
+          <span id="totalBeatsSummary" class="text-slate-400">รวม 0 จังหวะ</span>
+        </div>
+        <textarea id="exportPreviewTextarea" rows="6" readonly
+          class="w-full bg-[#020813] text-emerald-300 font-mono text-xs sm:text-sm border border-emerald-500/40 rounded-xl p-3 leading-relaxed focus:outline-none"></textarea>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2">
+        <button id="btnCopyExport" type="button"
+          class="w-full bg-gradient-to-r from-[#f5c451] to-amber-500 hover:from-amber-300 hover:to-amber-400 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+          <span>📋 คัดลอกโน้ต (วางใน พี่แจ้งสอนขลุ่ย)</span>
+        </button>
+
+        <button id="btnOpenPrintModal" type="button"
+          class="w-full bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3.5 px-4 flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+          <span>🖨️ ส่งไฟล์ออกมา Print / PDF</span>
+        </button>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnDownloadTxt" type="button"
+            class="bg-[#041124] hover:bg-sky-950 text-sky-300 border border-sky-400/50 font-bold text-xs rounded-xl py-3 px-2 flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>💾 บันทึก .TXT</span>
+          </button>
+          <button id="btnDownloadJson" type="button"
+            class="bg-[#041124] hover:bg-emerald-950 text-emerald-300 border border-emerald-400/50 font-bold text-xs rounded-xl py-3 px-2 flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>📦 บันทึก .JSON</span>
+          </button>
+          <label class="cursor-pointer bg-[#041124] hover:bg-amber-950/60 text-[#f5c451] border border-[#f5c451]/45 font-bold text-xs rounded-xl py-3 px-2 flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>📂 โหลด .JSON</span>
+            <input id="jsonProjectInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Print Preview & Sheet Layout Modal -->
+  <div id="printModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm p-3 sm:p-4 flex items-center justify-center">
+    <div class="bg-[#091d3a] border-2 border-sky-400 rounded-2xl max-w-3xl w-full max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700 bg-[#050d1f]">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🖨️</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-[#f5c451]">พิมพ์ใบโน้ตขลุ่ย / บันทึกเป็น PDF (A4 แนวตั้ง)</h3>
+            <p class="text-[11px] text-sky-300">เลือกรูปแบบใบโน้ต ตรวจสอบตัวอย่างหน้ากระดาษ แล้วสั่งพิมพ์ได้ทันที</p>
+          </div>
+        </div>
+        <button id="btnClosePrintModal" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-1.5 rounded-xl text-xs font-bold">✕ ปิด</button>
+      </div>
+
+      <!-- Layout Options Toolbar -->
+      <div class="px-4 py-2.5 bg-[#041124] border-b border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-sky-300">รูปแบบใบโน้ต:</span>
+          <button type="button" data-print-layout="grid4"
+            class="print-layout-btn bg-[#f5c451] text-[#050d1f] font-extrabold px-3 py-1.5 rounded-xl text-xs transition">
+            🎼 ตารางโน้ต 4 ห้อง + เนื้อร้องใต้โน้ต
+          </button>
+          <button type="button" data-print-layout="table"
+            class="print-layout-btn bg-slate-800 text-slate-200 border border-slate-600 font-bold px-3 py-1.5 rounded-xl text-xs transition">
+            📋 รายการทีละพยางค์พร้อมลูกเอื้อน
+          </button>
+        </div>
+        <label class="inline-flex items-center gap-1.5 text-slate-200 cursor-pointer">
+          <input id="chkPrintFingeringGuide" type="checkbox" checked class="accent-[#f5c451] w-4 h-4 rounded" />
+          <span>แนบตารางนิ้วขลุ่ยท้ายหน้า</span>
+        </label>
+      </div>
+
+      <!-- A4 White Paper Preview Viewport -->
+      <div class="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-900/90">
+        <div id="printPreviewPaper" class="bg-white text-black mx-auto w-full max-w-[210mm] min-h-[260mm] p-6 sm:p-10 rounded-lg shadow-2xl border border-slate-300">
+          <!-- Populated dynamically by renderPrintSheetContent() -->
+        </div>
+      </div>
+
+      <!-- Print / Download Action Footer -->
+      <div class="px-4 py-3 bg-[#050d1f] border-t border-slate-700 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button id="btnTriggerWindowPrint" type="button"
+          class="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-[#050d1f] font-extrabold text-xs sm:text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] transition">
+          <span>🖨️ สั่งพิมพ์ทันที / บันทึกเป็น PDF</span>
+        </button>
+        <button id="btnDownloadPrintableHtml" type="button"
+          class="bg-[#091d3a] hover:bg-sky-950 text-sky-300 border border-sky-400/60 font-extrabold text-xs sm:text-sm rounded-xl py-3 px-4 flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span>📄 ดาวน์โหลดไฟล์ใบโน้ตพร้อมพิมพ์ (.HTML)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Dedicated Print Container (Shown only during window.print()) -->
+  <div id="printSheetArea" class="hidden"></div>
+
+  <!-- Quick Guide Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div class="bg-[#091d3a] border-2 border-[#f5c451] rounded-2xl max-w-md w-full max-h-[85dvh] overflow-y-auto p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+        <h3 class="text-base font-extrabold text-[#f5c451]">🪈 วิธีใช้ แกะโน้ตขลุ่ย Studio</h3>
+        <button id="btnCloseGuide" type="button" class="bg-slate-800 text-slate-200 px-2.5 py-1 rounded-lg text-xs font-bold">✕ ปิด</button>
+      </div>
+      <ol class="text-xs text-slate-200 space-y-2.5 list-decimal list-inside leading-relaxed">
+        <li><strong class="text-[#f5c451]">โหมด 1 — แกะจากไฟล์เสียง / เพลง:</strong> อัปโหลดไฟล์ MP3/WAV/MP4 หรือกด <em>"โหลดตัวอย่างเพลง (ทานตะวัน)"</em> แยกเสียงร้องกับดนตรี ดาวน์โหลดไฟล์ <strong>Backing Track (.WAV)</strong> และกด <em>"ถอดร่างโน้ตลงตาราง"</em></li>
+        <li><strong class="text-sky-300">โหมด 2 — แกะจากรูปภาพโน้ตเพลง:</strong> อัปโหลดหรือถ่ายรูปหน้าโน้ตอักษรไทย กด <em>"อ่านตัวโน้ตจากรูปภาพ (OCR)"</em> ตรวจแก้ข้อความโน้ต แล้วกด <em>"แปลงข้อความโน้ตลงตาราง"</em></li>
+        <li><strong class="text-emerald-300">เกลาในตารางจับคู่คำร้อง:</strong> วางเนื้อเพลงเพื่อแบ่งพยางค์อัตโนมัติ จิ้มแก้โน้ต ความสั้น-ยาว และเติมลูกเอื้อน (~ ลูกเอื้อน, ^ ลูกตบ, tr ลูกกรอ) พร้อมกดฟังเสียงขลุ่ยเทียบได้ทีละแถวหรือทั้งเพลง</li>
+        <li><strong class="text-[#f5c451]">ส่งออกเข้าแอปพี่แจ้ง:</strong> กด <em>"คัดลอกโน้ต"</em> แล้วนำไปวางในช่องใส่โน้ตของเว็บหลัก <strong>พี่แจ้งสอนขลุ่ย Studio 3D</strong> ได้ทันที</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessage" class="bg-emerald-500 text-[#050d1f] font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-2xl border border-emerald-200 whitespace-nowrap">
+      คัดลอกเรียบร้อยแล้ว!
+    </div>
+  </div>
+
+  <script>
+    /**
+     * แกะโน้ตขลุ่ย Studio - Standalone Companion Web App
+     * Real-time Web Audio Vocal/BKT Separator + Autocorrelation Pitch & Rhythm Transcriber
+     */
+
+    // ==========================================
+    // 1. CONSTANTS & THAI FLUTE NOTE MAPPING
+    // ==========================================
+    const STORAGE_KEY = 'khlui_note_transcriber_state_v1';
+
+    // Thai flute note scale definitions (relative to Key C default, semitones from C4 = 261.63Hz)
+    const THAI_NOTES = [
+      { label: 'ซฺ', semitone: -5, desc: 'ซอลต่ำ' },
+      { label: 'ลฺ', semitone: -3, desc: 'ลาต่ำ' },
+      { label: 'ทฺ', semitone: -1, desc: 'ทีต่ำ' },
+      { label: 'ด',  semitone: 0,  desc: 'โดกลาง' },
+      { label: 'ร',  semitone: 2,  desc: 'เรกลาง' },
+      { label: 'ม',  semitone: 4,  desc: 'มีกลาง' },
+      { label: 'ฟ',  semitone: 5,  desc: 'ฟากลาง' },
+      { label: 'ซ',  semitone: 7,  desc: 'ซอลกลาง' },
+      { label: 'ล',  semitone: 9,  desc: 'ลากลาง' },
+      { label: 'ท',  semitone: 11, desc: 'ทีกลาง' },
+      { label: 'ดํ', semitone: 12, desc: 'โดสูง' },
+      { label: 'รํ', semitone: 14, desc: 'เรสูง' },
+      { label: 'มํ', semitone: 16, desc: 'มีสูง' },
+      { label: 'ฟํ', semitone: 17, desc: 'ฟาสูง' },
+      { label: 'ซํ', semitone: 19, desc: 'ซอลสูง' },
+      { label: '-',  semitone: null, desc: 'ตัวหยุด/หายใจ' }
+    ];
+
+    const QUICK_KEYPAD_NOTES = ['ซฺ', 'ลฺ', 'ทฺ', 'ด', 'ร', 'ม', 'ฟ', 'ซ', 'ล', 'ท', 'ดํ', 'รํ', '-'];
+
+    const KEY_OFFSETS = {
+      'C': 0,
+      'Bb': -2,
+      'A': -3
+    };
+
+    const DURATION_OPTIONS = [
+      { value: 0.5, label: '0.5 จังหวะ (สั้น)' },
+      { value: 1,   label: '1 จังหวะ (ปกติ)' },
+      { value: 1.5, label: '1.5 จังหวะ' },
+      { value: 2,   label: '2 จังหวะ (ลากเสียง)' },
+      { value: 3,   label: '3 จังหวะ (ลากยาว)' },
+      { value: 4,   label: '4 จังหวะ (เต็มห้อง)' }
+    ];
+
+    const ORNAMENT_OPTIONS = [
+      { value: '',   label: 'ปกติ', symbol: '' },
+      { value: '~',  label: '~ ลูกเอื้อน', symbol: '~' },
+      { value: '^',  label: '^ ลูกตบ', symbol: '^' },
+      { value: 'tr', label: 'tr ลูกกรอ', symbol: '(tr)' },
+      { value: 'พรม', label: 'พรมนิ้ว', symbol: '(พรม)' }
+    ];
+
+    // ==========================================
+    // 2. APPLICATION STATE
+    // ==========================================
+    let audioCtx = null;
+    let currentBuffer = null;       // AudioBuffer (Stereo or Mono)
+    let isPlaying = false;
+    let playStartTime = 0;
+    let playOffset = 0;
+    let activeSourceNode = null;
+    let vocalGainNode = null;
+    let bktGainNode = null;
+    let animFrameId = null;
+
+    let stemMode = 'original';      // 'original' | 'vocal' | 'bkt'
+    let vocalVolume = 1.0;
+    let bktVolume = 1.0;
+
+    let detectedContour = [];       // For pitch/rhythm visualizer
+    let activeRowIndex = 0;
+    let sequenceTimerIds = [];
+
+    let projectState = {
+      title: 'ทานตะวัน (ร่างแกะโน้ต)',
+      fluteKey: 'C',
+      bpm: 76,
+      rawLyrics: 'ตะวัน ลับ ฟ้า เมื่อ ตอน เย็น จะ เป็น เวลา ที่ ใจ หาย',
+      rows: [
+        { time: '00:01.0', lyric: 'ตะ',   note: 'ม',  duration: 0.5, ornament: '' },
+        { time: '00:01.4', lyric: 'วัน',  note: 'ซ',  duration: 1.5, ornament: '~' },
+        { time: '00:02.6', lyric: 'ลับ',  note: 'ล',  duration: 1,   ornament: '' },
+        { time: '00:03.4', lyric: 'ฟ้า',  note: 'ดํ', duration: 2,   ornament: '~' },
+        { time: '00:05.0', lyric: '(หยุด)', note: '-',  duration: 1,   ornament: '' },
+        { time: '00:05.8', lyric: 'เมื่อ', note: 'ล',  duration: 1,   ornament: '^' },
+        { time: '00:06.6', lyric: 'ตอน',  note: 'ซ',  duration: 1,   ornament: '' },
+        { time: '00:07.4', lyric: 'เย็น', note: 'ม',  duration: 2,   ornament: '~' },
+        { time: '00:09.0', lyric: 'จะ',   note: 'ร',  duration: 0.5, ornament: '' },
+        { time: '00:09.4', lyric: 'เป็น', note: 'ม',  duration: 0.5, ornament: '' },
+        { time: '00:09.8', lyric: 'เว',   note: 'ซ',  duration: 1,   ornament: '' },
+        { time: '00:10.6', lyric: 'ลา',   note: 'ม',  duration: 2,   ornament: '~' }
+      ]
+    };
+
+    // ==========================================
+    // 3. DOM ELEMENTS
+    // ==========================================
+    const el = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      audioDurationBadge: document.getElementById('audioDurationBadge'),
+      tabBtnAudio: document.getElementById('tabBtnAudio'),
+      tabBtnImage: document.getElementById('tabBtnImage'),
+      panelAudioSource: document.getElementById('panelAudioSource'),
+      panelImageSource: document.getElementById('panelImageSource'),
+      audioFileInput: document.getElementById('audioFileInput'),
+      loadedFileName: document.getElementById('loadedFileName'),
+      waveformCanvas: document.getElementById('waveformCanvas'),
+      waveformOverlayHint: document.getElementById('waveformOverlayHint'),
+      btnPlayPause: document.getElementById('btnPlayPause'),
+      playPauseIcon: document.getElementById('playPauseIcon'),
+      playPauseLabel: document.getElementById('playPauseLabel'),
+      btnStopAudio: document.getElementById('btnStopAudio'),
+      seekSlider: document.getElementById('seekSlider'),
+      timeDisplay: document.getElementById('timeDisplay'),
+      vocalVolSlider: document.getElementById('vocalVolSlider'),
+      vocalVolVal: document.getElementById('vocalVolVal'),
+      bktVolSlider: document.getElementById('bktVolSlider'),
+      bktVolVal: document.getElementById('bktVolVal'),
+      btnExportBktWav: document.getElementById('btnExportBktWav'),
+      songTitleInput: document.getElementById('songTitleInput'),
+      fluteKeySelect: document.getElementById('fluteKeySelect'),
+      bpmInput: document.getElementById('bpmInput'),
+      btnAutoBpm: document.getElementById('btnAutoBpm'),
+      sensitivitySlider: document.getElementById('sensitivitySlider'),
+      sensitivityVal: document.getElementById('sensitivityVal'),
+      btnAnalyzeNotes: document.getElementById('btnAnalyzeNotes'),
+      detectedCountBadge: document.getElementById('detectedCountBadge'),
+      pitchContourCanvas: document.getElementById('pitchContourCanvas'),
+      sheetImageInput: document.getElementById('sheetImageInput'),
+      btnLoadSampleSheet: document.getElementById('btnLoadSampleSheet'),
+      chkHighContrastSheet: document.getElementById('chkHighContrastSheet'),
+      btnZoomSheet: document.getElementById('btnZoomSheet'),
+      sheetPreviewImg: document.getElementById('sheetPreviewImg'),
+      sheetEmptyHint: document.getElementById('sheetEmptyHint'),
+      btnRunSheetOcr: document.getElementById('btnRunSheetOcr'),
+      ocrProgressWrap: document.getElementById('ocrProgressWrap'),
+      ocrProgressLabel: document.getElementById('ocrProgressLabel'),
+      ocrProgressPct: document.getElementById('ocrProgressPct'),
+      ocrProgressBar: document.getElementById('ocrProgressBar'),
+      ocrRawTextInput: document.getElementById('ocrRawTextInput'),
+      btnParseOcrToTable: document.getElementById('btnParseOcrToTable'),
+      rawLyricsInput: document.getElementById('rawLyricsInput'),
+      btnMapLyricsToNotes: document.getElementById('btnMapLyricsToNotes'),
+      btnPlayAllSequence: document.getElementById('btnPlayAllSequence'),
+      btnStopSequence: document.getElementById('btnStopSequence'),
+      quickNoteKeypad: document.getElementById('quickNoteKeypad'),
+      activeRowIndicator: document.getElementById('activeRowIndicator'),
+      noteTableContainer: document.getElementById('noteTableContainer'),
+      chkShowLyricsExport: document.getElementById('chkShowLyricsExport'),
+      chkShowOrnamentExport: document.getElementById('chkShowOrnamentExport'),
+      chkGroupBarsExport: document.getElementById('chkGroupBarsExport'),
+      totalBeatsSummary: document.getElementById('totalBeatsSummary'),
+      exportPreviewTextarea: document.getElementById('exportPreviewTextarea'),
+      btnCopyExport: document.getElementById('btnCopyExport'),
+      btnOpenPrintModal: document.getElementById('btnOpenPrintModal'),
+      printModal: document.getElementById('printModal'),
+      btnClosePrintModal: document.getElementById('btnClosePrintModal'),
+      chkPrintFingeringGuide: document.getElementById('chkPrintFingeringGuide'),
+      printPreviewPaper: document.getElementById('printPreviewPaper'),
+      printSheetArea: document.getElementById('printSheetArea'),
+      btnTriggerWindowPrint: document.getElementById('btnTriggerWindowPrint'),
+      btnDownloadPrintableHtml: document.getElementById('btnDownloadPrintableHtml'),
+      btnDownloadTxt: document.getElementById('btnDownloadTxt'),
+      btnDownloadJson: document.getElementById('btnDownloadJson'),
+      jsonProjectInput: document.getElementById('jsonProjectInput'),
+      guideModal: document.getElementById('guideModal'),
+      toastBox: document.getElementById('toastBox'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    // ==========================================
+    // 4. UTILITY FUNCTIONS
+    // ==========================================
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function showToast(msg, isError = false) {
+      el.toastMessage.textContent = msg;
+      el.toastMessage.className = isError
+        ? 'bg-rose-500 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-2xl border border-rose-200 whitespace-nowrap'
+        : 'bg-emerald-500 text-[#050d1f] font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-2xl border border-emerald-200 whitespace-nowrap';
+      el.toastBox.style.opacity = '1';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        el.toastBox.style.opacity = '0';
+      }, 2400);
+    }
+
+    function setStatus(text, color = 'emerald') {
+      el.statusText.textContent = text;
+      const colorMap = {
+        emerald: 'bg-emerald-400',
+        amber: 'bg-amber-400 animate-pulse',
+        sky: 'bg-sky-400'
+      };
+      el.statusDot.className = `w-2.5 h-2.5 rounded-full flex-shrink-0 ${colorMap[color] || 'bg-emerald-400'}`;
+    }
+
+    function formatTimeMMSS(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const mins = Math.floor(sec / 60);
+      const secs = Math.floor(sec % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatTimeDetailed(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const mins = Math.floor(sec / 60);
+      const secs = Math.floor(sec % 60);
+      const tenths = Math.floor((sec % 1) * 10);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+    }
+
+    function noteLabelToFreq(noteLabel, keyName = 'C') {
+      const found = THAI_NOTES.find(n => n.label === noteLabel);
+      if (!found || found.semitone === null) return null;
+      const keyShift = KEY_OFFSETS[keyName] || 0;
+      // Flute plays in higher register (C5 = 523.25Hz base for Khlui Phiang Aw)
+      const midi = 72 + found.semitone + keyShift;
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function freqToThaiNote(freq, keyName = 'C') {
+      if (!freq || freq < 140 || freq > 1600) return '-';
+      const keyShift = KEY_OFFSETS[keyName] || 0;
+      const midiExact = 69 + 12 * Math.log2(freq / 440);
+      // Normalize octave into Khlui playable range (around C5 = 72, or C4 = 60 if sung an octave lower)
+      let relSemitone = Math.round(midiExact) - 72 - keyShift;
+      while (relSemitone < -5) relSemitone += 12;
+      while (relSemitone > 19) relSemitone -= 12;
+
+      let closest = THAI_NOTES[3]; // default 'ด'
+      let minDiff = 999;
+      for (const n of THAI_NOTES) {
+        if (n.semitone === null) continue;
+        const diff = Math.abs(n.semitone - relSemitone);
+        if (diff < minDiff) {
+          minDiff = diff;
+          closest = n;
+        }
+      }
+      return closest.label;
+    }
+
+    function saveState() {
+      try {
+        projectState.title = el.songTitleInput.value;
+        projectState.fluteKey = el.fluteKeySelect.value;
+        projectState.bpm = Number(el.bpmInput.value) || 76;
+        projectState.rawLyrics = el.rawLyricsInput.value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(projectState));
+      } catch (e) {
+        // Ignore storage quota errors
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+            projectState = parsed;
+          }
+        }
+      } catch (e) {
+        // Fallback to default
+      }
+      el.songTitleInput.value = projectState.title || 'ทานตะวัน (ร่างแกะโน้ต)';
+      el.fluteKeySelect.value = projectState.fluteKey || 'C';
+      el.bpmInput.value = projectState.bpm || 76;
+      el.rawLyricsInput.value = projectState.rawLyrics || '';
+    }
+
+    // ==========================================
+    // 5. SYNTHESIZED DEMO SONG GENERATOR ("ทานตะวัน")
+    // ==========================================
+    async function generateDemoSongBuffer() {
+      const ctx = ensureAudioContext();
+      const sampleRate = ctx.sampleRate;
+      const bpm = 76;
+      const beatSec = 60 / bpm;
+
+      // Melody sequence with vocal-like center-panned lead + stereo backing chords
+      const melodyEvents = [
+        { note: 'ม',  beats: 0.5, lyric: 'ตะ',   orn: '' },
+        { note: 'ซ',  beats: 1.5, lyric: 'วัน',  orn: '~' },
+        { note: 'ล',  beats: 1,   lyric: 'ลับ',  orn: '' },
+        { note: 'ดํ', beats: 2,   lyric: 'ฟ้า',  orn: '~' },
+        { note: '-',  beats: 1,   lyric: '(หยุด)', orn: '' },
+        { note: 'ล',  beats: 1,   lyric: 'เมื่อ', orn: '^' },
+        { note: 'ซ',  beats: 1,   lyric: 'ตอน',  orn: '' },
+        { note: 'ม',  beats: 2,   lyric: 'เย็น', orn: '~' },
+        { note: 'ร',  beats: 0.5, lyric: 'จะ',   orn: '' },
+        { note: 'ม',  beats: 0.5, lyric: 'เป็น', orn: '' },
+        { note: 'ซ',  beats: 1,   lyric: 'เว',   orn: '' },
+        { note: 'ม',  beats: 2,   lyric: 'ลา',   orn: '~' },
+        { note: 'ร',  beats: 1,   lyric: 'ที่',  orn: '' },
+        { note: 'ด',  beats: 2,   lyric: 'ใจ',   orn: '~' },
+        { note: 'ลฺ', beats: 2,   lyric: 'หาย',  orn: '~' }
+      ];
+
+      const totalBeats = melodyEvents.reduce((acc, ev) => acc + ev.beats, 0) + 2;
+      const totalDuration = totalBeats * beatSec;
+      const totalSamples = Math.ceil(totalDuration * sampleRate);
+
+      const buffer = ctx.createBuffer(2, totalSamples, sampleRate);
+      const left = buffer.getChannelData(0);
+      const right = buffer.getChannelData(1);
+
+      // 1) Synthesize Stereo Backing Track (Wide L/R acoustic accompaniment)
+      const chordFreqs = [
+        [261.63, 329.63, 392.00], // C
+        [220.00, 261.63, 329.63], // Am
+        [174.61, 220.00, 261.63], // F
+        [196.00, 246.94, 293.66]  // G
+      ];
+
+      for (let i = 0; i < totalSamples; i++) {
+        const t = i / sampleRate;
+        const barIdx = Math.floor(t / (beatSec * 4)) % chordFreqs.length;
+        const chord = chordFreqs[barIdx];
+        const beatPos = (t % beatSec) / beatSec;
+        const pluckEnv = Math.exp(-beatPos * 3.8);
+
+        // Wide stereo spread (left and right phase offset so Mid/Side cancellation isolates it cleanly!)
+        let padL = 0;
+        let padR = 0;
+        chord.forEach((f, idx) => {
+          padL += Math.sin(2 * Math.PI * f * t + idx * 0.4) * 0.055;
+          padR += Math.sin(2 * Math.PI * f * t + Math.PI * 0.65 + idx * 0.4) * 0.055;
+        });
+
+        // Soft bass pulse
+        const bass = Math.sin(2 * Math.PI * (chord[0] / 2) * t) * 0.08 * pluckEnv;
+        left[i] = padL + bass * 0.85;
+        right[i] = padR - bass * 0.85; // Out of phase stereo bass for clean separation demo
+      }
+
+      // 2) Synthesize Center-Panned Lead Vocal / Flute Melody (Identical on L & R)
+      let cursorSec = beatSec * 0.8;
+      for (const ev of melodyEvents) {
+        const durSec = ev.beats * beatSec;
+        const freq = noteLabelToFreq(ev.note, 'C');
+        if (freq) {
+          const startSample = Math.floor(cursorSec * sampleRate);
+          const endSample = Math.min(totalSamples, Math.floor((cursorSec + durSec * 0.92) * sampleRate));
+          for (let i = startSample; i < endSample; i++) {
+            const localT = (i - startSample) / sampleRate;
+            const normT = (i - startSample) / Math.max(1, endSample - startSample);
+            // Smooth ADSR envelope
+            const attack = Math.min(1, localT / 0.045);
+            const release = Math.min(1, (1 - normT) / 0.12);
+            const env = attack * release;
+
+            // Add vibrato / pitch bend for ornamented notes
+            let instFreq = freq;
+            if (ev.orn === '~' && normT > 0.35) {
+              instFreq += Math.sin(2 * Math.PI * 5.8 * localT) * (freq * 0.018);
+            } else if (ev.orn === '^' && normT < 0.15) {
+              instFreq *= 1.06;
+            }
+
+            // Rich vocal/flute timbre (fundamental + 2nd + 3rd harmonics)
+            const wave =
+              Math.sin(2 * Math.PI * instFreq * localT) * 0.24 +
+              Math.sin(2 * Math.PI * instFreq * 2 * localT) * 0.07 +
+              Math.sin(2 * Math.PI * instFreq * 3 * localT) * 0.025;
+
+            const sampleVal = wave * env;
+            left[i] += sampleVal;
+            right[i] += sampleVal;
+          }
+        }
+        cursorSec += durSec;
+      }
+
+      return buffer;
+    }
+
+    // ==========================================
+    // 6. REAL-TIME STEM ISOLATION & PLAYBACK
+    // ==========================================
+    function stopAudioPlayback(resetOffset = false) {
+      if (activeSourceNode) {
+        try {
+          activeSourceNode.onended = null;
+          activeSourceNode.stop();
+          activeSourceNode.disconnect();
+        } catch (e) {}
+        activeSourceNode = null;
+      }
+      isPlaying = false;
+      if (resetOffset) {
+        playOffset = 0;
+        el.seekSlider.value = 0;
+      }
+      el.playPauseIcon.textContent = '▶️';
+      el.playPauseLabel.textContent = 'เล่น';
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      drawWaveform();
+    }
+
+    function applyStemRoutingGains() {
+      if (!vocalGainNode || !bktGainNode || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (stemMode === 'original') {
+        vocalGainNode.gain.setTargetAtTime(vocalVolume, now, 0.02);
+        bktGainNode.gain.setTargetAtTime(bktVolume, now, 0.02);
+      } else if (stemMode === 'vocal') {
+        vocalGainNode.gain.setTargetAtTime(vocalVolume * 1.15, now, 0.02);
+        bktGainNode.gain.setTargetAtTime(0.0, now, 0.02);
+      } else if (stemMode === 'bkt') {
+        vocalGainNode.gain.setTargetAtTime(0.0, now, 0.02);
+        bktGainNode.gain.setTargetAtTime(bktVolume * 1.15, now, 0.02);
+      }
+    }
+
+    function startAudioPlayback() {
+      if (!currentBuffer) {
+        showToast('กรุณาเลือกไฟล์เพลง หรือกดโหลดตัวอย่าง "ทานตะวัน" ก่อนครับ', true);
+        return;
+      }
+      const ctx = ensureAudioContext();
+      stopAudioPlayback(false);
+
+      if (playOffset >= currentBuffer.duration - 0.05) {
+        playOffset = 0;
+      }
+
+      const source = ctx.createBufferSource();
+      source.buffer = currentBuffer;
+
+      // Real-time Mid/Side + Bandpass Vocal vs Backing Track Graph
+      const splitter = ctx.createChannelSplitter(2);
+      source.connect(splitter);
+
+      // Mid channel = 0.5 * (L + R) -> Contains Center Vocal / Lead Melody
+      const midSum = ctx.createGain();
+      midSum.gain.value = 0.5;
+      splitter.connect(midSum, 0);
+      splitter.connect(midSum, currentBuffer.numberOfChannels > 1 ? 1 : 0);
+
+      // Vocal Bandpass Filter (240Hz - 3600Hz)
+      const vocalBandpass = ctx.createBiquadFilter();
+      vocalBandpass.type = 'bandpass';
+      vocalBandpass.frequency.value = 1150;
+      vocalBandpass.Q.value = 0.55;
+      midSum.connect(vocalBandpass);
+
+      vocalGainNode = ctx.createGain();
+      vocalBandpass.connect(vocalGainNode);
+      vocalGainNode.connect(ctx.destination);
+
+      // Side / Instrumental BKT path = (L - R) + Low/High instrument shelves
+      const sideMerger = ctx.createChannelMerger(2);
+      const invertR = ctx.createGain();
+      invertR.gain.value = -1;
+
+      if (currentBuffer.numberOfChannels > 1) {
+        // Left side: L - R
+        const diffL = ctx.createGain();
+        splitter.connect(diffL, 0);
+        splitter.connect(invertR, 1);
+        invertR.connect(diffL);
+
+        // Right side: R - L
+        const diffR = ctx.createGain();
+        const invertL = ctx.createGain();
+        invertL.gain.value = -1;
+        splitter.connect(diffR, 1);
+        splitter.connect(invertL, 0);
+        invertL.connect(diffR);
+
+        diffL.connect(sideMerger, 0, 0);
+        diffR.connect(sideMerger, 0, 1);
+      } else {
+        // Mono fallback: notch vocal midrange out
+        const vocalNotch = ctx.createBiquadFilter();
+        vocalNotch.type = 'notch';
+        vocalNotch.frequency.value = 1100;
+        vocalNotch.Q.value = 1.1;
+        source.connect(vocalNotch);
+        vocalNotch.connect(sideMerger, 0, 0);
+        vocalNotch.connect(sideMerger, 0, 1);
+      }
+
+      bktGainNode = ctx.createGain();
+      sideMerger.connect(bktGainNode);
+      bktGainNode.connect(ctx.destination);
+
+      applyStemRoutingGains();
+
+      source.onended = () => {
+        if (isPlaying) {
+          stopAudioPlayback(true);
+        }
+      };
