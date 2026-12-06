@@ -1166,3 +1166,36 @@
           stopAudioPlayback(true);
         }
       };
+
+    <script>
+(function () {
+  const input = document.getElementById('audioFileInput');
+  const nameLabel = document.getElementById('loadedFileName');
+  const hint = document.getElementById('waveformOverlayHint');
+  if (!input) return;
+
+  input.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    if (nameLabel) nameLabel.textContent = file.name;
+    if (hint) hint.textContent = 'กำลังอ่านไฟล์: ' + file.name;
+
+    try {
+      const buf = await file.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        await ctx.decodeAudioData(buf.slice(0));
+        await ctx.close();
+      }
+      if (hint) hint.textContent = 'พร้อมใช้งาน: ' + file.name;
+    } catch (err) {
+      if (hint) {
+        hint.textContent =
+          'เบราว์เซอร์ถอดรหัสไฟล์นี้ไม่ได้ (' + file.name + ') ลองใช้ไฟล์ .mp3 หรือ .wav';
+      }
+    }
+  });
+})();
+</script>
